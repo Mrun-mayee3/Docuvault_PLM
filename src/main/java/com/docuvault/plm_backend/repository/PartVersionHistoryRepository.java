@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface PartVersionHistoryRepository extends JpaRepository<PartVersionHistory,Long> {
-    List<PartVersionHistory> findByPartIdByVersionNumberDesc(Long partId);
+    List<PartVersionHistory> findByPartIdOrderByVersionNumberDesc(Long partId);
 }
