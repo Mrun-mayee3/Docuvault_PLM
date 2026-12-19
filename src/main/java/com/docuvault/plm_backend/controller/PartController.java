@@ -20,7 +20,7 @@ public class PartController {
     // POST http://localhost:8080/api/parts
     @PostMapping
     public ResponseEntity<EngineeringPart> createPart(@Valid @RequestBody PartRequestDTO request){
-        EngineeringPart created = new EngineeringPart();
+        EngineeringPart created = partService.createPart(request);
         return new ResponseEntity<>(created, HttpStatus.CREATED); //returns 201 Created
     }
 
@@ -30,4 +30,16 @@ public class PartController {
         return ResponseEntity.ok(partService.getAllParts()); // Returns 200 OK
     }
 
+    // Endpoint
+    // POST http://localhost:8080/api/parts/1/checkout?userId=101
+    @PostMapping("/{partId}/checkout")
+    public ResponseEntity<EngineeringPart> checkOutPart(
+            @PathVariable Long partId,
+            @RequestParam Long userId) {
+        /* @PathVariable Long partId: URL ke beech mein jo 1 hai (/parts/1/checkout), usko utha kar partId variable mein daalta hai.
+        @RequestParam Long userId: Question mark ? ke baad jo userId=101 likha hai, usko utha kar userId variable mein daalta hai.*/
+
+        EngineeringPart lockedPart = partService.checkOutPart(partId, userId);
+        return ResponseEntity.ok(lockedPart);
+    }
 }

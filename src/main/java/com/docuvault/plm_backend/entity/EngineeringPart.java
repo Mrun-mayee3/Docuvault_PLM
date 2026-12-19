@@ -28,6 +28,7 @@ public class EngineeringPart {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-
     private PartStatus status = PartStatus.AVAILABLE;  // null when AVAILABLE, olds user id when LOCKED
+
+    private Long lockedByUserId;
 }
