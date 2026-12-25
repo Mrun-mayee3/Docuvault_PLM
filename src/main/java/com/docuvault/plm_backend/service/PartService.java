@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 
-@Service //Tells Spring: "Create an object (Bean) of this class and manage it in your IoC container"
+@Service //Tells Spring: "Create an object (Bean) of this class and manage it in IoC container" (when the app starts, keep bean ready.)
 @RequiredArgsConstructor // Lombok generates a constructor for all 'final' fields (Constructor Injection!)
 public class PartService {
     private final PartRepository partRepository; // dependency injection
@@ -60,5 +60,29 @@ public class PartService {
         // 4. save updated state back to mysql
         return partRepository.save(part);
         // part already had id, Hibernate will run update query in MySQL
+    }
+
+    @Transactional
+    public EngineeringPart checkInPart(Long partId, Long userId){
+        //1. Find the part in Mysql
+        EngineeringPart part = partRepository.findById(partId).orElseThrow(() -> new RuntimeException("Part not found with ID: "+partId));
+
+        //2.Check (Make sure the part is actually LOCKED)
+        if(part.getStatus() != PartStatus.LOCKED){
+            throw new RuntimeException("Part is not locked, it cannot be checked in.");
+        }
+
+        //3. Make sure only the user who locked it can unlock it
+        if(!part.getLockedByUserId().equals(userId)){
+            throw new RuntimeException("Only User ID: "+part.getLockedByUserId()+" can check in this part.");
+        }
+
+        //4. Unlock it, clear the userId, bump the version
+        part.setStatus(PartStatus.AVAILABLE);
+        part.setLockedByUserId(null);
+        part.setCurrentVersion(part.getCurrentVersion()+1);
+
+        //5. Save updated part back to Mysql
+        return  partRepository.save(part);
     }
 }

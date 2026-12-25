@@ -15,22 +15,23 @@ import java.util.List;
 @RequestMapping("/api/parts") //Base URL for all endpoints in this class
 @RequiredArgsConstructor
 public class PartController {
-    private final PartService partService; // Dependency Injection
+    private final PartService partService; // Dependency Injection.
+    // private final PartService partService; + @RequiredArgsConstructor: Tells Spring, "When you create PartController, automatically plug that PartService object into it." (This is Constructor Dependency Injection = you never write new PartService() yourself.)
 
     // POST http://localhost:8080/api/parts
-    @PostMapping
+    @PostMapping // create new part
     public ResponseEntity<EngineeringPart> createPart(@Valid @RequestBody PartRequestDTO request){
         EngineeringPart created = partService.createPart(request);
         return new ResponseEntity<>(created, HttpStatus.CREATED); //returns 201 Created
     }
 
     // GET http://localhost:8080/api/parts
-    @GetMapping
+    @GetMapping // show all parts present in Database
     public ResponseEntity<List<EngineeringPart>> getAllParts() {
         return ResponseEntity.ok(partService.getAllParts()); // Returns 200 OK
     }
 
-    // Endpoint
+    // Endpoint for check out
     // POST http://localhost:8080/api/parts/1/checkout?userId=101
     @PostMapping("/{partId}/checkout")
     public ResponseEntity<EngineeringPart> checkOutPart(
@@ -41,5 +42,15 @@ public class PartController {
 
         EngineeringPart lockedPart = partService.checkOutPart(partId, userId);
         return ResponseEntity.ok(lockedPart);
+    }
+
+    // endpoint for check in
+    // POST http://localhost:8080/api/parts/1/checkin?userId=101
+    @PostMapping("/{partId}/checkin")
+    public ResponseEntity<EngineeringPart> checkInPart(
+            @PathVariable Long partId,
+            @RequestParam Long userId) {
+        EngineeringPart unlockedPart = partService.checkInPart(partId, userId);
+        return ResponseEntity.ok(unlockedPart);
     }
 }
