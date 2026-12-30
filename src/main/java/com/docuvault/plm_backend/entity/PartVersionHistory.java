@@ -23,14 +23,20 @@ public class PartVersionHistory {
     private Long partId;
 
     @Column(nullable=false)
-    private String versionNumber;
+    private Integer versionNumber;
 
     @Column(nullable=false)
     private String changeSummary;
 
     @Column(nullable=false)
-    private String modifiedBy;
+    private Long modifiedBy;
+
+    @Column(length = 1000)
+    private String diffDetails; // old to new changes
+
+    private String reviewStatus; // pending_review/ approved/ rejected
 
     @Column(nullable=false)
     private LocalDateTime createdAt;
+
 }

@@ -1,21 +1,25 @@
 package com.docuvault.plm_backend.service;
 
+import com.docuvault.plm_backend.dto.CheckInRequestDTO;
 import com.docuvault.plm_backend.dto.PartRequestDTO;
 import com.docuvault.plm_backend.entity.EngineeringPart;
 import com.docuvault.plm_backend.entity.PartStatus;
+import com.docuvault.plm_backend.entity.PartVersionHistory;
 import com.docuvault.plm_backend.exception.PartLockedException;
-import com.docuvault.plm_backend.exception.ResourceNotFoundException;
 import com.docuvault.plm_backend.repository.PartRepository;
+import com.docuvault.plm_backend.repository.PartVersionHistoryRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service //Tells Spring: "Create an object (Bean) of this class and manage it in IoC container" (when the app starts, keep bean ready.)
 @RequiredArgsConstructor // Lombok generates a constructor for all 'final' fields (Constructor Injection!)
 public class PartService {
     private final PartRepository partRepository; // dependency injection
+    private final PartVersionHistoryRepository historyRepository;
 
     public EngineeringPart createPart(PartRequestDTO request) {
         // prevent duplicate part numbers cleanly
@@ -63,7 +67,7 @@ public class PartService {
     }
 
     @Transactional
-    public EngineeringPart checkInPart(Long partId, Long userId){
+    public EngineeringPart checkInPart(Long partId, Long userId, CheckInRequestDTO request){
         //1. Find the part in Mysql
         EngineeringPart part = partRepository.findById(partId).orElseThrow(() -> new RuntimeException("Part not found with ID: "+partId));
 
@@ -77,12 +81,41 @@ public class PartService {
             throw new RuntimeException("Only User ID: "+part.getLockedByUserId()+" can check in this part.");
         }
 
-        //4. Unlock it, clear the userId, bump the version
+        // 4. old -> new diff before overwriting
+        StringBuilder diff = new StringBuilder();
+        if(request.getName() != null && !request.getName().equals(part.getName())){
+            diff.append("name: '").append(part.getName()).append("' -> '").append(request.getName()).append("'; ");
+            part.setName(request.getName());
+        }
+
+        if (request.getDescription() != null && !request.getDescription().equals(part.getDescription())) {
+            diff.append("description: '").append(part.getDescription())
+                    .append("' -> '").append(request.getDescription()).append("'; ");
+            part.setDescription(request.getDescription());
+        }
+
+        //5. Unlock it, clear the userId, bump the version
+        int newVersion = part.getCurrentVersion() + 1;
         part.setStatus(PartStatus.AVAILABLE);
         part.setLockedByUserId(null);
-        part.setCurrentVersion(part.getCurrentVersion()+1);
+        part.setCurrentVersion(newVersion);
+        EngineeringPart savedPart = partRepository.save(part);
 
-        //5. Save updated part back to Mysql
-        return  partRepository.save(part);
+        //5. Save permanent history record
+        PartVersionHistory history = new PartVersionHistory();
+        history.setPartId(savedPart.getId());
+        history.setVersionNumber(newVersion);
+        history.setModifiedBy(userId);
+        history.setChangeSummary(request.getChangeSummary());
+        history.setDiffDetails(!diff.isEmpty() ? diff.toString() : "No field values changed");
+        history.setReviewStatus("PENDING_REVIEW");
+        history.setCreatedAt(LocalDateTime.now());
+        historyRepository.save(history);
+        return savedPart;
     }
+
+    public List<PartVersionHistory> getPartHistory(Long partId) {
+        return historyRepository.findByPartIdOrderByVersionNumberDesc(partId);
+    }
+
 }

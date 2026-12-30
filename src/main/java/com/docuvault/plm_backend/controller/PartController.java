@@ -1,7 +1,9 @@
 package com.docuvault.plm_backend.controller;
 
+import com.docuvault.plm_backend.dto.CheckInRequestDTO;
 import com.docuvault.plm_backend.dto.PartRequestDTO;
 import com.docuvault.plm_backend.entity.EngineeringPart;
+import com.docuvault.plm_backend.entity.PartVersionHistory;
 import com.docuvault.plm_backend.service.PartService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -49,8 +51,13 @@ public class PartController {
     @PostMapping("/{partId}/checkin")
     public ResponseEntity<EngineeringPart> checkInPart(
             @PathVariable Long partId,
-            @RequestParam Long userId) {
-        EngineeringPart unlockedPart = partService.checkInPart(partId, userId);
+            @RequestParam Long userId,
+            @RequestBody CheckInRequestDTO request) {
+        EngineeringPart unlockedPart = partService.checkInPart(partId, userId, request);
         return ResponseEntity.ok(unlockedPart);
+    }
+    @GetMapping("/{partId}/history")
+    public ResponseEntity<List<PartVersionHistory>> getPartHistory(@PathVariable Long partId){
+        return ResponseEntity.ok(partService.getPartHistory(partId));
     }
 }
